@@ -27,7 +27,8 @@ def _get_configs_dir() -> Path:
     macOS   : ~/Documents/MangaToolConfigs
     Linux   : ~/Documents/MangaToolConfigs  (или ~/ если Documents нет)
     """
-    import platform, os
+    import platform
+    import os
     system = platform.system()
     if system == "Windows":
         base = Path(os.environ.get("USERPROFILE", Path.home())) / "Documents"
