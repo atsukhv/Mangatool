@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manga Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Noto+Serif+JP:wght@300;400;700;900&family=DM+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:      #0e0d0c;
+  --panel:   #161412;
+  --panel2:  #1c1916;
+  --inset:   #201d1a;
+  --edge:    #2a2420;
+  --edge2:   #352e28;
+  --fire:    #e84a1a;
+  --fire2:   #ff6030;
+  --ember:   #b33a12;
+  --gold:    #c8913a;
+  --ash:     #f2ebe2;
+  --ash2:    #b0a090;
+  --smoke:   #6a5e54;
+  --soot:    #3a3028;
+  --ok:      #5a9a6a;
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html, body { height: 100%; }
+
+body {
+  background: var(--bg);
+  color: var(--ash);
+  font-family: 'DM Mono', monospace;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  cursor: default;
+  user-select: none;
+}
+
+/* ── BACKGROUND TEXTURE ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    repeating-linear-gradient(-50deg,
+      transparent 0px, transparent 48px,
+      rgba(232,74,26,.015) 48px, rgba(232,74,26,.015) 49px),
+    repeating-linear-gradient(40deg,
+      transparent 0px, transparent 80px,
+      rgba(255,255,255,.006) 80px, rgba(255,255,255,.006) 81px);
+}
+
+/* ── LEFT ACCENT BAR ── */
+body::after {
+  content: '';
+  position: fixed; left: 0; top: 0; bottom: 0; width: 3px; z-index: 10;
+  background: linear-gradient(to bottom,
+    transparent 0%,
+    var(--fire) 20%,
+    var(--fire) 80%,
+    transparent 100%);
+  opacity: .55;
+}
+
+/* ══════════ SHELL ══════════ */
+.shell {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  height: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+/* ── VERTICAL JP STRIP ── */
+.jp-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 20px 0;
+  border-right: 1px solid var(--edge);
+  position: relative;
+}
+
+.jp-rail::after {
+  content: '';
+  position: absolute; bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 1px; height: 60px;
+  background: linear-gradient(to bottom, var(--fire), transparent);
+}
+
+.jp-ch {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 11px; font-weight: 300;
+  color: var(--soot);
+  writing-mode: vertical-rl;
+  letter-spacing: .15em;
+  transition: color .3s;
+}
+.jp-ch:hover { color: var(--fire); }
+
+/* ══════════ MAIN ══════════ */
+.main {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 14px 28px 0;
+  flex-shrink: 0;
+}
+
+.lang-toggle {
+  display: flex;
+  border: 1px solid var(--edge);
+  overflow: hidden;
+}
+.lang-btn {
+  background: transparent;
+  border: none;
+  color: var(--smoke);
+  font-family: 'DM Mono', monospace;
+  font-size: 9px; font-weight: 500;
+  letter-spacing: .18em; text-transform: uppercase;
+  padding: 6px 12px;
+  cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.lang-btn.on { background: var(--fire); color: #fff; }
+.lang-btn:not(.on):hover { color: var(--ash2); }
+
+/* ── HEADER ── */
+.header {
+  padding: 10px 28px 16px;
+  border-bottom: 1px solid var(--edge);
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+
+.header::after {
+  content: '';
+  position: absolute; bottom: -1px; left: 28px;
+  width: 160px; height: 2px;
+  background: linear-gradient(to right, var(--fire), transparent);
+}
+
+.header-titles { flex: 1; }
+
+.title-jp {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 11px; font-weight: 300;
+  color: var(--smoke);
+  letter-spacing: .3em;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.title-jp::before {
+  content: '◆';
+  font-size: 6px;
+  color: var(--fire);
+}
+
+.title-main {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 62px;
+  line-height: .9;
+  letter-spacing: .03em;
+  color: var(--ash);
+}
+.title-main .dot { color: var(--fire); }
+
+.title-sub {
+  font-family: 'Crimson Pro', serif;
+  font-style: italic; font-weight: 300;
+  font-size: 13px; color: var(--smoke);
+  margin-top: 4px; letter-spacing: .06em;
+}
+
+/* jp column on the right of header */
+.header-jp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  padding-bottom: 6px;
+  opacity: .35;
+}
+.header-jp span {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 20px; font-weight: 900;
+  color: var(--ash);
+  letter-spacing: .05em;
+  line-height: 1;
+}
+
+/* ── SCROLL CONTENT ── */
+.content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 28px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fire) var(--bg);
+}
+.content::-webkit-scrollbar { width: 3px; }
+.content::-webkit-scrollbar-thumb { background: var(--fire); }
+
+/* ── SECTIONS ── */
+.sec {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--edge);
+}
+.sec:last-child { border-bottom: none; }
+
+.sec-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sec-num {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 10px; font-weight: 700;
+  color: var(--fire);
+  width: 20px;
+}
+
+.sec-title {
+  font-size: 9px; font-weight: 500;
+  letter-spacing: .22em; text-transform: uppercase;
+  color: var(--smoke);
+}
+
+.sec-head::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: linear-gradient(to right, var(--edge2), transparent);
+}
+
+.sec-jp {
+  font-family: 'Noto Serif JP', serif;
+  font-size: 10px; font-weight: 300;
+  color: var(--soot);
+  letter-spacing: .12em;
+  margin-left: auto;
+}
+
+/* ══════════ INPUTS ══════════ */
+input[type="text"], input[type="number"], select {
+  background: var(--inset);
+  border: 1px solid var(--edge);
+  color: var(--ash);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  height: 38px;
+  padding: 0 12px;
+  outline: none;
+  width: 100%;
+  transition: border-color .18s, background .18s, box-shadow .18s;
+  caret-color: var(--fire);
+}
+input::placeholder { color: var(--soot); }
+input:focus, select:focus {
+  border-color: var(--fire);
+  background: var(--panel2);
+  box-shadow: 0 0 0 2px rgba(232,74,26,.1);
+}
+input::-webkit-outer-spin-button,
+input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+select {
+  appearance: none; cursor: pointer;
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23e84a1a'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+select option { background: #1c1916; }
+
+.field-lbl {
+  font-size: 8px; font-weight: 500;
+  letter-spacing: .2em; text-transform: uppercase;
+  color: var(--smoke);
+  margin-bottom: 5px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* ══════════ BUTTONS ══════════ */
+.btn {
+  display: inline-flex;
+  align-items: center; justify-content: center; gap: 6px;
+  border: none; cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; font-weight: 500;
+  letter-spacing: .18em; text-transform: uppercase;
+  height: 38px; padding: 0 20px;
+  transition: background .18s, box-shadow .18s, transform .1s;
+  position: relative; overflow: hidden; white-space: nowrap;
+}
+.btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.06), transparent 60%);
+  pointer-events: none;
+}
+.btn:active { transform: scale(.975); }
+
+.btn-fire {
+  background: var(--fire); color: #fff;
+  box-shadow: 0 2px 16px rgba(232,74,26,.28);
+}
+.btn-fire:hover { background: var(--fire2); box-shadow: 0 3px 22px rgba(232,74,26,.42); }
+
+.btn-ghost {
+  background: transparent; color: var(--ash2);
+  border: 1px solid var(--edge2);
+}
+.btn-ghost:hover { border-color: var(--fire); color: var(--fire); background: rgba(232,74,26,.06); }
+
+.btn-sq { width: 38px; height: 38px; padding: 0; flex-shrink: 0; }
+.btn-sq svg { width: 16px; height: 16px; fill: currentColor; }
+
+/* ══════════ SEARCH ══════════ */
+.search-row { display: flex; }
+.search-row input { flex: 1; border-right: none; font-size: 13px; height: 42px; }
+.search-row .btn { height: 42px; padding: 0 26px; }
+
+.hint {
+  font-family: 'Crimson Pro', serif;
+  font-weight: 300; font-size: 13px;
+  color: var(--smoke); margin-top: 7px;
+  letter-spacing: .02em; min-height: 18px;
+}
+.hint.ok  { color: var(--ok); }
+.hint.err { color: var(--fire); }
+
+/* ══════════ PARAMS GRID ══════════ */
+.params-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 20px;
+  margin-bottom: 14px;
+}
+
+.folder-pair { display: flex; }
+.folder-pair input { flex: 1; border-right: none; cursor: pointer; }
+
+/* chapters */
+.ch-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.ch-sep {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 20px; color: var(--soot);
+  padding-bottom: 8px; flex-shrink: 0;
+}
+
+/* big download */
+.dl-btn {
+  margin-top: 14px;
+  width: 100%; height: 46px;
+  font-size: 11px; letter-spacing: .28em;
+  box-shadow: 0 3px 28px rgba(232,74,26,.22);
+}
+.dl-btn:hover { box-shadow: 0 4px 36px rgba(232,74,26,.38); }
+
+/* ══════════ INFO CALLOUT ══════════ */
+.callout {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-left: 2px solid var(--fire);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  position: relative; overflow: hidden;
+}
+.callout::after {
+  content: '火';
+  font-family: 'Noto Serif JP', serif;
+  font-size: 64px; font-weight: 900;
+  color: var(--fire); opacity: .04;
+  position: absolute; right: 10px; bottom: -8px;
+  pointer-events: none; line-height: 1;
+}
+.callout p {
+  font-family: 'Crimson Pro', serif;
+  font-weight: 300; font-size: 13px;
+  line-height: 1.7; color: var(--ash2);
+}
+
+/* ══════════ SORT ROW ══════════ */
+.sort-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+.cfg-pair { display: flex; }
+.cfg-pair .btn-sq { border-right: none; }
+
+/* ══════════ PROGRESS OVERLAY ══════════ */
+.ov {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(10,9,8,.92);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .25s;
+}
+.ov.on { opacity: 1; pointer-events: all; }
+
+.ov-card {
+  width: 400px;
+  background: var(--panel);
+  border: 1px solid var(--edge2);
+  border-top: 2px solid var(--fire);
+  padding: 36px 36px 30px;
+  transform: translateY(12px);
+  transition: transform .28s;
+  position: relative; overflow: hidden;
+}
+.ov.on .ov-card { transform: translateY(0); }
+
+.ov-card::before {
+  content: '読';
+  font-family: 'Noto Serif JP', serif;
+  font-size: 120px; font-weight: 900;
+  color: var(--fire); opacity: .04;
+  position: absolute; right: -10px; bottom: -20px;
+  pointer-events: none; line-height: 1;
+}
+
+.ov-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 28px; letter-spacing: .04em;
+  margin-bottom: 3px;
+}
+.ov-sub {
+  font-family: 'Crimson Pro', serif;
+  font-style: italic; font-weight: 300;
+  font-size: 13px; color: var(--smoke);
+  margin-bottom: 24px;
+}
+.ov-pct {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 60px; line-height: 1;
+  color: var(--fire); letter-spacing: .02em;
+  margin-bottom: 12px;
+}
+.ov-track {
+  height: 2px; background: var(--edge2);
+  margin-bottom: 10px; overflow: hidden;
+}
+.ov-fill {
+  height: 100%; background: var(--fire);
+  width: 0%; transition: width .2s ease;
+}
+.ov-stats {
+  display: flex; justify-content: space-between;
+  font-size: 9px; color: var(--smoke); letter-spacing: .1em;
+}
+
+/* ══════════ MODAL ══════════ */
+.mwrap {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(10,9,8,.88);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s;
+}
+.mwrap.on { opacity: 1; pointer-events: all; }
+
+.modal {
+  width: 620px;
+  background: var(--panel);
+  border: 1px solid var(--edge2);
+  border-top: 2px solid var(--fire);
+  padding: 32px;
+  transform: scale(.97);
+  transition: transform .22s;
+  position: relative; overflow: hidden;
+}
+.mwrap.on .modal { transform: scale(1); }
+
+.modal::before {
+  content: '設';
+  font-family: 'Noto Serif JP', serif;
+  font-size: 100px; font-weight: 900;
+  color: var(--fire); opacity: .04;
+  position: absolute; right: -5px; bottom: -10px;
+  pointer-events: none; line-height: 1;
+}
+
+.mhead {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 18px;
+}
+.mtitle {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 24px; letter-spacing: .04em;
+}
+.mclose {
+  background: transparent; border: 1px solid var(--edge2);
+  color: var(--smoke); width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 14px;
+  transition: border-color .18s, color .18s;
+}
+.mclose:hover { border-color: var(--fire); color: var(--fire); }
+
+.modal textarea {
+  width: 100%; height: 320px;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  color: var(--ash);
+  font-family: 'DM Mono', monospace;
+  font-size: 12px; line-height: 1.8;
+  padding: 12px 14px; resize: none; outline: none;
+  margin-bottom: 16px; caret-color: var(--fire);
+  transition: border-color .18s;
+}
+.modal textarea:focus { border-color: var(--fire); }
+.mfoot { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ══════════ FADE IN ══════════ */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.main > * { animation: rise .4s ease both; }
+.main > *:nth-child(1) { animation-delay: .04s; }
+.main > *:nth-child(2) { animation-delay: .10s; }
+.main > *:nth-child(3) { animation-delay: .17s; }
+.sec { animation: rise .35s ease both; }
+</style>
+</head>
+<body>
+
+<!-- Progress -->
+<div class="ov" id="ov">
+  <div class="ov-card">
+    <div class="ov-title" id="ovTitle">—</div>
+    <div class="ov-sub" id="ovSub">—</div>
+    <div class="ov-pct" id="ovPct">0%</div>
+    <div class="ov-track"><div class="ov-fill" id="ovFill"></div></div>
+    <div class="ov-stats">
+      <span id="ovLeft">—</span>
+      <span id="ovDone">—</span>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="mwrap" id="mwrap" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="mhead">
+      <div class="mtitle" data-t="configEditor">Редактор конфига</div>
+      <button class="mclose" onclick="closeModal()">✕</button>
+    </div>
+    <div class="field-lbl" data-t="configHint">Паттерны для удаления — по одному на строку</div>
+    <br>
+    <textarea id="cfgText" placeholder="cover.jpg&#10;bonus_art_*.png&#10;extra_page.jpg"></textarea>
+    <div class="mfoot">
+      <button class="btn btn-ghost" onclick="closeModal()" data-t="cancel">Отмена</button>
+      <button class="btn btn-fire" onclick="saveConfig()" data-t="save">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHELL -->
+<div class="shell">
+
+  <!-- JP RAIL -->
+  <div class="jp-rail">
+    <span class="jp-ch">漫</span>
+    <span class="jp-ch">画</span>
+    <span class="jp-ch">ダ</span>
+    <span class="jp-ch">ウ</span>
+    <span class="jp-ch">ン</span>
+    <span class="jp-ch">ロ</span>
+    <span class="jp-ch">ー</span>
+    <span class="jp-ch">ド</span>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="lang-toggle">
+        <button class="lang-btn on" id="btnRu" onclick="setLang('ru')">RU</button>
+        <button class="lang-btn" id="btnEn" onclick="setLang('en')">EN</button>
+      </div>
+    </div>
+
+    <!-- HEADER -->
+    <div class="header">
+      <div class="header-titles">
+        <div class="title-jp">マンガ　ツール　／　ダウンローダー</div>
+        <div class="title-main">Manga<span class="dot">.</span>Tool</div>
+        <div class="title-sub" data-t="heroSub">manga downloader &amp; organizer</div>
+      </div>
+      <div class="header-jp">
+        <span>漫</span>
+        <span>画</span>
+        <span>具</span>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- 01 SEARCH -->
+      <div class="sec">
+        <div class="sec-head">
+          <span class="sec-num">一</span>
+          <span class="sec-title" data-t="secSearch">Поиск</span>
+          <span class="sec-jp">検索</span>
+        </div>
+        <div class="search-row">
+          <input type="text" id="urlInput"
+                 placeholder="https://im.manga-chan.me/..."
+                 onkeydown="if(event.key==='Enter')doSearch()">
+          <button class="btn btn-fire" onclick="doSearch()" data-t="btnFind">Найти</button>
+        </div>
+        <div class="hint" id="searchHint" data-t="hintDefault">Вставьте ссылку на мангу с сайта manga-chan</div>
+      </div>
+
+      <!-- 02 PARAMS -->
+      <div class="sec">
+        <div class="sec-head">
+          <span class="sec-num">二</span>
+          <span class="sec-title" data-t="secParams">Параметры загрузки</span>
+          <span class="sec-jp">設定</span>
+        </div>
+
+        <div class="params-grid">
+          <div>
+            <div class="field-lbl" data-t="labelFolder">Папка</div>
+            <div class="folder-pair">
+              <input type="text" id="folderInput" readonly
+                     placeholder="~/Downloads/MangaTool" onclick="chooseFolder()" style="cursor:pointer">
+              <button class="btn btn-sq btn-fire" onclick="chooseFolder()">
+                <svg viewBox="0 0 24 24"><path d="M20 6h-8l-2-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div>
+            <div class="field-lbl" data-t="labelName">Название</div>
+            <input type="text" id="nameInput" placeholder="Berserk">
+          </div>
+        </div>
+
+        <div class="field-lbl" data-t="labelChapters">Главы</div>
+        <div class="ch-row">
+          <div>
+            <div class="field-lbl" data-t="from">От</div>
+            <input type="number" id="fromEntry" placeholder="1" min="1" style="width:70px">
+          </div>
+          <div class="ch-sep">—</div>
+          <div>
+            <div class="field-lbl" data-t="to">До</div>
+            <input type="number" id="toEntry" placeholder="100" min="1" style="width:70px">
+          </div>
+          <div style="flex:1"></div>
+          <div style="width:200px">
+            <div class="field-lbl" data-t="skip">Пропустить</div>
+            <input type="text" id="skipEntry" placeholder="3, 7, 12">
+          </div>
+        </div>
+
+        <button class="btn btn-fire dl-btn" onclick="doDownload()" data-t="btnDownload">
+          ↓ &nbsp; Скачать мангу
+        </button>
+      </div>
+
+      <!-- 03 SORT -->
+      <div class="sec">
+        <div class="sec-head">
+          <span class="sec-num">三</span>
+          <span class="sec-title" data-t="secSort">Сортировка и очистка</span>
+          <span class="sec-jp">整理</span>
+        </div>
+
+        <div class="callout">
+          <p id="infoText" data-t="infoText">После загрузки проверьте наличие мусорных файлов — обложки, доп. рисунки, бонусные страницы. Добавьте паттерны в конфиг и они будут удалены из всех томов и глав автоматически.</p>
+        </div>
+
+        <div class="sort-grid">
+          <div>
+            <div class="field-lbl" data-t="labelConfig">Конфиг удаления</div>
+            <div class="cfg-pair">
+              <button class="btn btn-sq btn-fire" onclick="openModal()">
+                <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zm-2 7H7v-2h4v2zm6-4H7v-2h10v2z"/></svg>
+              </button>
+              <select id="cfgSelect">
+                <option value="" data-t="newConfig">(Создать новый конфиг)</option>
+                <option value="default">default</option>
+                <option value="covers">covers</option>
+                <option value="extras">extras</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;justify-content:flex-end">
+            <button class="btn btn-fire" onclick="doSort()" data-t="btnSort">↺ &nbsp;Запустить сортировку</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+const T = {
+  ru: {
+    heroSub:      'manga downloader & organizer',
+    secSearch:    'Поиск',
+    secParams:    'Параметры загрузки',
+    secSort:      'Сортировка и очистка',
+    btnFind:      'Найти',
+    btnDownload:  '↓ \u00a0 Скачать мангу',
+    btnSort:      '↺ \u00a0Запустить сортировку',
+    labelFolder:  'Папка',
+    labelName:    'Название',
+    labelChapters:'Главы',
+    labelConfig:  'Конфиг удаления',
+    from: 'От', to: 'До', skip: 'Пропустить',
+    hintDefault:  'Вставьте ссылку на мангу с сайта manga-chan',
+    infoText:     'После загрузки проверьте наличие мусорных файлов — обложки, доп. рисунки, бонусные страницы. Добавьте паттерны в конфиг и они будут удалены из всех томов и глав автоматически.',
+    configEditor: 'Редактор конфига',
+    configHint:   'Паттерны для удаления — по одному на строку',
+    cancel: 'Отмена', save: 'Сохранить',
+    newConfig:    '(Создать новый конфиг)',
+    ovSearch:     'Поиск глав',
+    ovDl:         'Загрузка манги',
+    ovSort:       'Сортировка файлов',
+    ovConnecting: 'Подключение к manga-chan...',
+    ovProcessing: 'Обработка папки...',
+    hintFound:    (n, t) => `✓ ${n} — найдено ${t} глав`,
+    hintDone:     (n) => `✓ Загрузка завершена — ${n} глав`,
+    hintNoSearch: '⚠ Сначала выполните поиск',
+    hintBadRange: '⚠ Неверный диапазон глав',
+  },
+  en: {
+    heroSub:      'manga downloader & organizer',
+    secSearch:    'Search',
+    secParams:    'Download settings',
+    secSort:      'Sorting & cleanup',
+    btnFind:      'Find',
+    btnDownload:  '↓ \u00a0 Download manga',
+    btnSort:      '↺ \u00a0Run sorting',
+    labelFolder:  'Folder',
+    labelName:    'Title',
+    labelChapters:'Chapters',
+    labelConfig:  'Cleanup config',
+    from: 'From', to: 'To', skip: 'Skip',
+    hintDefault:  'Paste a manga link from manga-chan',
+    infoText:     'After downloading, check for junk files — covers, extra art, bonus pages. Add patterns to a config and they will be deleted from all volumes and chapters automatically.',
+    configEditor: 'Config editor',
+    configHint:   'Patterns to delete — one per line',
+    cancel: 'Cancel', save: 'Save',
+    newConfig:    '(Create new config)',
+    ovSearch:     'Searching chapters',
+    ovDl:         'Downloading manga',
+    ovSort:       'Sorting files',
+    ovConnecting: 'Connecting to manga-chan...',
+    ovProcessing: 'Processing folder...',
+    hintFound:    (n, t) => `✓ ${n} — found ${t} chapters`,
+    hintDone:     (n) => `✓ Download complete — ${n} chapters`,
+    hintNoSearch: '⚠ Run search first',
+    hintBadRange: '⚠ Invalid chapter range',
+  }
+};
+
+// ════════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════════
+let lang = 'ru', t = T.ru;
+let _searchDone = false;
+let _totalChapters = 0;
+let _searchTimer = null;   // таймер анимации прогресса при поиске
+
+// ════════════════════════════════════════════════════
+//  PYTHON → JS EVENT BUS
+// ════════════════════════════════════════════════════
+window.dispatchMangaEvent = function(event, payload) {
+  switch (event) {
+
+    case 'onSearchDone':
+      _searchDone = true;
+      _totalChapters = payload.total;
+      document.getElementById('nameInput').value = payload.name;
+      document.getElementById('fromEntry').value = '1';
+      document.getElementById('toEntry').value   = payload.total;
+      // Плавно догоняем до 100% и скрываем
+      _finishSearchProgress(() => {
+        hideOv();
+        setHint(t.hintFound(payload.name, payload.total), 'ok');
+      });
+      break;
+
+    case 'onProgress':
+      _stopConnectingStatus(); // остановить анимацию ожидания
+      // Реальный прогресс скачивания/сортировки
+      const pct = payload.total > 0 ? Math.round(payload.done / payload.total * 100) : 0;
+      document.getElementById('ovFill').style.width = pct + '%';
+      document.getElementById('ovPct').textContent  = pct + '%';
+      document.getElementById('ovLeft').textContent = payload.label || '—';
+      document.getElementById('ovDone').textContent = payload.done + ' / ' + payload.total;
+      break;
+
+    case 'onDownloadDone':
+      hideOv();
+      // Hint НЕ трогаем — оставляем то что было после поиска
+      break;
+
+    case 'onSortDone':
+      hideOv();
+      break;
+
+    case 'onFolderChosen':
+      document.getElementById('folderInput').value = payload;
+      break;
+
+    case 'onConfigsSaved':
+      _refreshConfigSelect(payload);
+      break;
+
+    case 'onError':
+      _stopSearchProgress();
+      hideOv();
+      setHint('⚠ ' + payload, 'err');
+      break;
+  }
+};
+
+// ════════════════════════════════════════════════════
+//  PYTHON API PROXY
+// ════════════════════════════════════════════════════
+const api = new Proxy({}, {
+  get(_, method) {
+    return (...args) => {
+      if (window.pywebview?.api?.[method]) {
+        return window.pywebview.api[method](...args);
+      }
+      console.warn('[DEV] api.' + method + '() — pywebview not available', ...args);
+    };
+  }
+});
+
+// ════════════════════════════════════════════════════
+//  ПОИСКОВЫЙ ПРОГРЕСС (анимированный, без реального %)
+//  Ползёт до ~90% за avgMs, потом замедляется.
+//  Когда приходит onSearchDone — плавно добегает до 100%.
+// ════════════════════════════════════════════════════
+const SEARCH_AVG_MS = 7000;  // среднее время поиска
+
+function _startSearchProgress() {
+  _stopSearchProgress();
+  const start = Date.now();
+
+  const phases = [
+    { ms: 0,     ru: 'Подключаемся к серверу',      en: 'Connecting to server' },
+    { ms: 2500,  ru: 'Загружаем страницу манги',     en: 'Loading manga page' },
+    { ms: 5000,  ru: 'Считаем количество глав',      en: 'Counting chapters' },
+    { ms: 8000,  ru: 'Получаем название манги',      en: 'Fetching title' },
+    { ms: 12000, ru: 'Ещё немного...',               en: 'Just a bit longer...' },
+  ];
+  let dotCount = 0;
+
+  function getPhaseText(elapsed) {
+    let phase = phases[0];
+    for (const p of phases) { if (elapsed >= p.ms) phase = p; }
+    return lang === 'ru' ? phase.ru : phase.en;
+  }
+
+  // Показываем текст СРАЗУ — не ждём первый тик таймера
+  document.getElementById('ovSub').textContent = getPhaseText(0) + '...';
+
+  _searchTimer = setInterval(() => {
+    const elapsed = Date.now() - start;
+    const raw = elapsed / SEARCH_AVG_MS;
+    const pct = Math.min(90, Math.round(90 * (1 - Math.exp(-raw * 1.5))));
+    document.getElementById('ovFill').style.width = pct + '%';
+    document.getElementById('ovPct').textContent  = pct + '%';
+    const dots = '.'.repeat((dotCount % 3) + 1);
+    document.getElementById('ovSub').textContent = getPhaseText(elapsed) + dots;
+    dotCount++;
+  }, 400);
+}
+
+function _stopSearchProgress() {
+  if (_searchTimer) { clearInterval(_searchTimer); _searchTimer = null; }
+
+// Анимация ожидания подключения — показывается до первого onProgress
+let _connectTimer = null;
+
+function _startConnectingStatus() {
+  _stopConnectingStatus();
+  const msgs_ru = [
+    'Открываем браузер',
+    'Подключаемся к серверу',
+    'Загружаем список глав',
+    'Начинаем скачивание',
+  ];
+  const msgs_en = [
+    'Opening browser',
+    'Connecting to server',
+    'Loading chapter list',
+    'Starting download',
+  ];
+  let dotCount = 0;
+  let msgIndex = 0;
+
+  // Сразу показываем первый статус
+  document.getElementById('ovLeft').textContent = (lang === 'ru' ? msgs_ru[0] : msgs_en[0]) + '...';
+
+  _connectTimer = setInterval(() => {
+    dotCount++;
+    // Меняем сообщение каждые ~3 секунды
+    if (dotCount % 8 === 0 && msgIndex < msgs_ru.length - 1) msgIndex++;
+    const msgs = lang === 'ru' ? msgs_ru : msgs_en;
+    const dots = '.'.repeat((dotCount % 3) + 1);
+    document.getElementById('ovLeft').textContent = msgs[msgIndex] + dots;
+  }, 400);
+}
+
+function _stopConnectingStatus() {
+  if (_connectTimer) { clearInterval(_connectTimer); _connectTimer = null; }
+}
+
+}
+
+function _finishSearchProgress(onDone) {
+  _stopSearchProgress();
+  // Плавно от текущего до 100% за 400мс
+  const fill = document.getElementById('ovFill');
+  const pct  = document.getElementById('ovPct');
+  const start = parseFloat(fill.style.width) || 0;
+  const steps = 20;
+  let i = 0;
+  const t = setInterval(() => {
+    i++;
+    const v = Math.round(start + (100 - start) * (i / steps));
+    fill.style.width = v + '%';
+    pct.textContent  = v + '%';
+    if (i >= steps) { clearInterval(t); onDone(); }
+  }, 20);
+}
+
+// ════════════════════════════════════════════════════
+//  i18n
+// ════════════════════════════════════════════════════
+function setLang(l) {
+  lang = l; t = T[l];
+  document.getElementById('btnRu').classList.toggle('on', l === 'ru');
+  document.getElementById('btnEn').classList.toggle('on', l === 'en');
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const k = el.getAttribute('data-t');
+    if (typeof t[k] === 'string' && el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA')
+      el.textContent = t[k];
+  });
+  const h = document.getElementById('searchHint');
+  if (!h.classList.contains('ok') && !h.classList.contains('err'))
+    h.textContent = t.hintDefault;
+}
+
+// ════════════════════════════════════════════════════
+//  ACTIONS
+// ════════════════════════════════════════════════════
+
+function doSearch() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) return;
+  _searchDone = false;
+  showOv(t.ovSearch, t.ovConnecting);
+  _startSearchProgress();
+  api.search(url);
+}
+
+function doDownload() {
+  if (!_searchDone) { setHint(t.hintNoSearch, 'err'); return; }
+  const from = parseInt(document.getElementById('fromEntry').value) || 1;
+  const to   = parseInt(document.getElementById('toEntry').value)   || _totalChapters;
+  if (isNaN(from) || isNaN(to) || from > to) { setHint(t.hintBadRange, 'err'); return; }
+
+  const chapLabel = (lang === 'ru' ? 'Главы' : 'Chapters') + ' ' + from + '–' + to;
+  showOv(t.ovDl, chapLabel);
+
+  // Показываем статус подключения сразу — до первого onProgress
+  _startConnectingStatus();
+
+  api.download({
+    folder: document.getElementById('folderInput').value,
+    name:   document.getElementById('nameInput').value,
+    from, to,
+    skip:   document.getElementById('skipEntry').value,
+  });
+}
+
+
+function doSort() {
+  showOv(t.ovSort, t.ovProcessing);
+  api.sort({
+    folder:      document.getElementById('folderInput').value,
+    manga_name:  document.getElementById('nameInput').value.trim(),
+    config_name: document.getElementById('cfgSelect').value,
+  });
+}
+
+function chooseFolder() {
+  api.choose_folder();
+}
+
+// ── Config modal ──────────────────────────────────────
+
+const _DEFAULT_CONFIG_TEMPLATE = [
+  '# Эти 3 файла есть в любой манге на сайте, автоматически в СТОП листе.',
+  'manga-chan.me.txt',
+  'avifdec.exe',
+  'Преобразовать avif в png.cmd',
+  '',
+  '# Перечислите свои варианты ниже.',
+  '',
+].join('\n');
+
+function openModal() {
+  const name = document.getElementById('cfgSelect').value;
+  if (name) {
+    const result = api.get_config_content?.(name) ?? '';
+    if (result && typeof result.then === 'function') {
+      result.then(c => { document.getElementById('cfgText').value = c || _DEFAULT_CONFIG_TEMPLATE; });
+    } else {
+      document.getElementById('cfgText').value = result || _DEFAULT_CONFIG_TEMPLATE;
+    }
+  } else {
+    // Новый конфиг — вставляем шаблон
+    document.getElementById('cfgText').value = _DEFAULT_CONFIG_TEMPLATE;
+  }
+  document.getElementById('mwrap').classList.add('on');
+}
+
+function closeModal() {
+  document.getElementById('mwrap').classList.remove('on');
+}
+
+function saveConfig() {
+  // Имя берём из поля «Название манги» если конфиг новый
+  const sel = document.getElementById('cfgSelect');
+  const name = sel.value || document.getElementById('nameInput').value.trim();
+  if (!name) return;
+  const content = document.getElementById('cfgText').value;
+  api.save_config(name, content);
+  closeModal();
+}
+
+function _refreshConfigSelect(names) {
+  const sel = document.getElementById('cfgSelect');
+  const current = sel.value;
+  while (sel.options.length > 1) sel.remove(1);
+  names.forEach(n => {
+    const opt = document.createElement('option');
+    opt.value = n; opt.textContent = n;
+    sel.appendChild(opt);
+  });
+  if (current) sel.value = current;
+}
+
+window.addEventListener('pywebviewready', () => {
+  api.get_configs?.()?.then?.(_refreshConfigSelect);
+});
+
+// ════════════════════════════════════════════════════
+//  OVERLAY
+// ════════════════════════════════════════════════════
+
+function showOv(title, sub) {
+  document.getElementById('ovTitle').textContent = title;
+  document.getElementById('ovSub').textContent   = sub;
+  document.getElementById('ovPct').textContent   = '0%';
+  document.getElementById('ovFill').style.width  = '0%';
+  document.getElementById('ovLeft').textContent  = '—';
+  document.getElementById('ovDone').textContent  = '—';
+  document.getElementById('ov').classList.add('on');
+}
+
+function hideOv() {
+  document.getElementById('ov').classList.remove('on');
+}
+
+// ════════════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════════════
+
+function setHint(text, cls) {
+  const el = document.getElementById('searchHint');
+  el.textContent = text;
+  el.className = 'hint' + (cls ? ' ' + cls : '');
+}
+</script>
+</body>
+</html>

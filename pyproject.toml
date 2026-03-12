@@ -2,15 +2,11 @@
 name = "mangatools"
 version = "0.1.0"
 description = "Add your description here"
-requires-python = ">=3.14"
+requires-python = ">=3.12"
 dependencies = [
-    "aiohttp>=3.13.2",
-    "customtkinter>=5.2.2",
-    "flet>=0.80.0",
-    "imageio>=2.37.2",
-    "loguru>=0.7.3",
-    "playwright>=1.56.0",
-    "requests>=2.32.5",
-    "rich>=14.2.0",
-    "ruff>=0.14.8",
+    "imageio[avif]>=2.33.0",
+    "loguru>=0.7.2",
+    "playwright>=1.40.0",
+    "pywebview>=4.4.1",
+    "rich>=13.0.0",
 ]
