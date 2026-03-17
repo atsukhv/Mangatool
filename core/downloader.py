@@ -41,18 +41,34 @@ async def download_chapters(
 ) -> int:
     """
     Скачивает главы согласно DownloadConfig.
-    Браузер открывается в headless=True — пользователю не нужно на него смотреть.
-    Папка сохранения: save_folder / manga_name /
+    Страница /download/ грузится через domcontentloaded (не networkidle) —
+    иначе зависает на сайтах с постоянными фоновыми запросами.
     """
     download_url = _to_download_url(config.manga.url)
 
-    # Кладём мангу в подпапку с названием — чтобы разные манги не мешали друг другу
     manga_folder = config.save_folder / _safe_dirname(config.manga.name)
     existing = _prepare_folder(manga_folder)
     chapters_set = set(config.chapters_to_download)
     downloaded = 0
 
-    async with browser_page(download_url, headless=True) as page:
+    # domcontentloaded вместо networkidle — страница скачивания не достигает
+    # networkidle из-за постоянных счётчиков/трекеров на сайте
+    async with browser_page(
+        download_url,
+        headless=True,
+        wait_until="domcontentloaded",
+        timeout=30_000,
+    ) as page:
+        # Ждём пока появятся ссылки на скачивание
+        try:
+            await page.wait_for_selector(
+                _DOWNLOAD_LINK_SELECTOR,
+                state="attached",
+                timeout=15_000,
+            )
+        except Exception:
+            logger.warning("Ссылки на скачивание не появились за 15с — пробуем продолжить")
+
         links = await _collect_links(page)
         filtered = [(idx, link) for idx, link in enumerate(links, 1) if idx in chapters_set]
         total = len(filtered)
@@ -113,7 +129,6 @@ def _to_download_url(url: str) -> str:
 
 
 def _safe_dirname(name: str) -> str:
-    """Убирает символы запрещённые в именах папок."""
     return re.sub(r'[<>:"/\\|?*]', "_", name).strip()
 
 

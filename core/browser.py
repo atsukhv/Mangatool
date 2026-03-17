@@ -22,9 +22,10 @@ _USER_AGENT = (
 @asynccontextmanager
 async def browser_page(
     url: str,
-    headless: bool = False,
+    headless: bool = True,
     force_lang: bool = True,
     wait_until: WaitUntil = "networkidle",
+    timeout: int = 30_000,   # увеличен до 30с, страницы с 400 главами грузятся долго
 ):
     """
     Открывает браузер, переходит на url и отдаёт страницу.
@@ -40,7 +41,7 @@ async def browser_page(
         )
         page = await context.new_page()
         await page.set_extra_http_headers({"Accept-Language": "en-GB,en;q=0.9", "DNT": "1"})
-        await page.goto(url, wait_until=wait_until, timeout=15_000)
+        await page.goto(url, wait_until=wait_until, timeout=timeout)
         try:
             yield page
         finally:
