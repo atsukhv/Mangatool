@@ -817,15 +817,15 @@ window.dispatchMangaEvent = function(event, payload) {
       });
       break;
 
-    case 'onProgress':
-      _stopConnectingStatus(); // остановить анимацию ожидания
-      // Реальный прогресс скачивания/сортировки
+    case 'onProgress': {
+      _stopConnectingStatus();
       const pct = payload.total > 0 ? Math.round(payload.done / payload.total * 100) : 0;
       document.getElementById('ovFill').style.width = pct + '%';
       document.getElementById('ovPct').textContent  = pct + '%';
       document.getElementById('ovLeft').textContent = payload.label || '—';
       document.getElementById('ovDone').textContent = payload.done + ' / ' + payload.total;
       break;
+    }
 
     case 'onDownloadDone':
       hideOv();
@@ -909,6 +909,7 @@ function _startSearchProgress() {
 
 function _stopSearchProgress() {
   if (_searchTimer) { clearInterval(_searchTimer); _searchTimer = null; }
+}
 
 // Анимация ожидания подключения — показывается до первого onProgress
 let _connectTimer = null;
@@ -947,7 +948,6 @@ function _stopConnectingStatus() {
   if (_connectTimer) { clearInterval(_connectTimer); _connectTimer = null; }
 }
 
-}
 
 function _finishSearchProgress(onDone) {
   _stopSearchProgress();
@@ -1008,22 +1008,22 @@ function doDownload() {
   // Показываем статус подключения сразу — до первого onProgress
   _startConnectingStatus();
 
-  api.download({
+  api.download(JSON.stringify({
     folder: document.getElementById('folderInput').value,
     name:   document.getElementById('nameInput').value,
-    from, to,
+    from: from, to: to,
     skip:   document.getElementById('skipEntry').value,
-  });
+  }));
 }
 
 
 function doSort() {
   showOv(t.ovSort, t.ovProcessing);
-  api.sort({
+  api.sort(JSON.stringify({
     folder:      document.getElementById('folderInput').value,
     manga_name:  document.getElementById('nameInput').value.trim(),
     config_name: document.getElementById('cfgSelect').value,
-  });
+  }));
 }
 
 function chooseFolder() {
