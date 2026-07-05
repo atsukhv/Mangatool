@@ -4,9 +4,18 @@ version = "0.1.0"
 description = "Add your description here"
 requires-python = ">=3.12"
 dependencies = [
+    "beautifulsoup4>=4.15.0",
+    "curl-cffi>=0.15.0",
+    "httpx>=0.28.1",
     "imageio[avif]>=2.33.0",
     "loguru>=0.7.2",
-    "playwright>=1.40.0",
+    "lxml>=6.1.1",
     "pyinstaller>=6.19.0",
     "pywebview>=4.4.1",
+]
+
+[dependency-groups]
+dev = [
+    "deptry>=0.25.1",
+    "ruff>=0.15.20",
 ]

@@ -1,55 +1,48 @@
 """
 core/scraper.py
 Парсинг названий глав с manga-chan.
-
-HTML: <a>Том 1&nbsp;&nbsp;Глава 0 &nbsp;&nbsp;Название</a>
-После inner_text: "Том 1\u00a0\u00a0Глава 0 \u00a0\u00a0Название"
-Разделитель между полями нестабилен — микс пробелов и &nbsp;
-Решение: заменяем все \u00a0 на пробел, схлопываем 2+ пробелов в ‹SEP›
+curl_cffi обходит Cloudflare, bs4 парсит HTML.
+Playwright не используется.
 """
+
 from __future__ import annotations
 
 import json
 import re
 from pathlib import Path
 
+from bs4 import BeautifulSoup
+from curl_cffi import requests
 from loguru import logger
-from playwright.async_api import Page
-
-from core.browser import browser_page
 
 ChaptersMap = dict[str, list[dict[str, str]]]
 
-_SEP = "\x00"  # временный разделитель после нормализации
+_SEP = "\x00"
 
-# После нормализации строка: "Том<SEP>1<SEP>Глава<SEP>0<SEP>Название"
 _ENTRY_RE = re.compile(
-    r"Том" + _SEP + r"(\d+)" + _SEP +
-    r"Глава" + _SEP + r"(\d+(?:\.\d+)?)" + _SEP +
-    r"(.*)",
-    re.IGNORECASE
+    r"Том"
+    + _SEP
+    + r"(\d+)"
+    + _SEP
+    + r"Глава"
+    + _SEP
+    + r"(\d*(?:\.\d+)?)?"
+    + _SEP
+    + r"(.*)",
+    re.IGNORECASE,
 )
 
 
-def _normalize(text: str) -> str:
-    """
-    'Том 1\u00a0\u00a0Глава 0 \u00a0\u00a0Название'
-    → 'Том\x001\x00Глава\x000\x00Название'
-    """
-    # 1. &nbsp; → обычный пробел
-    text = text.replace("\u00a0", " ")
-    # 2. Схлопываем 2+ пробелов в разделитель
-    text = re.sub(r" {2,}", _SEP, text)
-    # 3. Убираем одиночные пробелы внутри "Том 1" → "Том\x001"
-    #    (пробел между словом и числом тоже заменяем)
-    text = re.sub(r"(Том|Глава) (\d)", lambda m: m.group(1) + _SEP + m.group(2), text)
-    return text.strip()
+def fetch_chapter_names(url: str, save_to: Path | None = None) -> ChaptersMap:
+    """Загружает страницу манги и возвращает карту томов → глав."""
+    url = _to_manga_url(url)
+    logger.info(f"Парсинг глав: {url}")
 
+    session = requests.Session(impersonate="chrome120")
+    response = session.get(url, verify=False)
+    response.raise_for_status()
 
-async def fetch_chapter_names(url: str, save_to: Path | None = None) -> ChaptersMap:
-    async with browser_page(url, headless=True) as page:
-        chapters = await _parse_links(page)
-
+    chapters = _parse_html(response.text)
     total = sum(len(v) for v in chapters.values())
     logger.info(f"Распарсено томов: {len(chapters)}, глав: {total}")
 
@@ -76,33 +69,49 @@ def get_chapter_title(chapters: ChaptersMap, volume: int, chapter: str) -> str:
     return chapter
 
 
-async def _parse_links(page: Page) -> ChaptersMap:
-    links = await page.locator("div.manga2 a").all()
-    result: ChaptersMap = {}
-    parsed = 0
+def _to_manga_url(url: str) -> str:
+    return url.replace("/download/", "/manga/")
 
-    for link in links:
-        raw = (await link.inner_text()).strip()
-        text = _normalize(raw)
 
-        m = _ENTRY_RE.match(text)
-        if not m:
-            logger.debug(f"Не распознана: {repr(raw)}")
-            continue
-
-        volume_num  = m.group(1)
-        chapter_num = m.group(2)
-        title       = _clean_title(m.group(3).replace(_SEP, " ").strip())
-
-        result.setdefault(f"Volume {volume_num}", []).append({
-            "Chapter": chapter_num,
-            "Title":   title,
-        })
-        parsed += 1
-
-    logger.debug(f"Разобрано: {parsed}")
-    return result
+def _normalize(text: str) -> str:
+    text = text.replace("\u00a0", " ")
+    text = re.sub(r" {2,}", _SEP, text)
+    text = re.sub(r"(Том|Глава) (\d)", lambda m: m.group(1) + _SEP + m.group(2), text)
+    return text.strip()
 
 
 def _clean_title(title: str) -> str:
     return re.sub(r"\d{4}-\d{2}-\d{2}", "", title).strip()
+
+
+def _parse_html(html: str) -> ChaptersMap:
+    soup = BeautifulSoup(html, "lxml")
+    result: ChaptersMap = {}
+    parsed = 0
+
+    for link in soup.find_all("a"):
+        raw = link.get_text(" ", strip=True)
+        if "Том" not in raw or "Глава" not in raw:
+            continue
+
+        m = _ENTRY_RE.match(_normalize(raw))
+        if not m:
+            logger.debug(f"Не распознана: {repr(raw)}")
+            continue
+
+        volume_num = m.group(1)
+        chapter_num = m.group(2) or "0"
+        title = _clean_title(m.group(3).replace(_SEP, " ").strip())
+        if not title:
+            title = f"Глава {chapter_num}"
+
+        result.setdefault(f"Volume {volume_num}", []).append(
+            {
+                "Chapter": chapter_num,
+                "Title": title,
+            }
+        )
+        parsed += 1
+
+    logger.debug(f"Разобрано: {parsed}")
+    return result
