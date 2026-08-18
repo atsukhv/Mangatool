@@ -10,13 +10,16 @@ dependencies = [
     "imageio>=2.33.0",
     "loguru>=0.7.2",
     "lxml>=6.1.1",
-    "pyinstaller>=6.19.0",
     "pywebview>=4.4.1",
 ]
+
+[tool.setuptools]
+packages = ["core", "gui"]
 
 [dependency-groups]
 dev = [
     "deptry>=0.25.1",
+    "pyinstaller>=6.19.0",
     "pytest>=8.3.0",
     "ruff>=0.15.20",
 ]

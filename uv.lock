@@ -385,13 +385,13 @@ dependencies = [
     { name = "imageio" },
     { name = "loguru" },
     { name = "lxml" },
-    { name = "pyinstaller" },
     { name = "pywebview" },
 ]
 
 [package.dev-dependencies]
 dev = [
     { name = "deptry" },
+    { name = "pyinstaller" },
     { name = "pytest" },
     { name = "ruff" },
 ]
@@ -404,13 +404,13 @@ requires-dist = [
     { name = "imageio", specifier = ">=2.33.0" },
     { name = "loguru", specifier = ">=0.7.2" },
     { name = "lxml", specifier = ">=6.1.1" },
-    { name = "pyinstaller", specifier = ">=6.19.0" },
     { name = "pywebview", specifier = ">=4.4.1" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "deptry", specifier = ">=0.25.1" },
+    { name = "pyinstaller", specifier = ">=6.19.0" },
     { name = "pytest", specifier = ">=8.3.0" },
     { name = "ruff", specifier = ">=0.15.20" },
 ]
