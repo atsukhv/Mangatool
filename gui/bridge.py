@@ -6,6 +6,7 @@ evaluate_js() в pywebview потокобезопасен — можно выз�
 Поэтому on_success/on_error вызываются прямо в done_callback,
 без проброса через app.after().
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -20,26 +21,32 @@ class AsyncBridge:
     """Менеджер фонового event loop. Создаётся один раз при старте."""
 
     def __init__(self) -> None:
+        """Create a bridge that has not been started yet."""
         self._loop: asyncio.AbstractEventLoop | None = None
         self._thread: threading.Thread | None = None
+        self._started = threading.Event()
 
     def start(self) -> None:
         def _run() -> None:
             self._loop = asyncio.new_event_loop()
             asyncio.set_event_loop(self._loop)
+            self._started.set()
             self._loop.run_forever()
 
         self._thread = threading.Thread(target=_run, daemon=True)
         self._thread.start()
 
-        while self._loop is None:
-            pass
+        if not self._started.wait(timeout=5):
+            raise RuntimeError("Не удалось запустить фоновый event loop")
 
         logger.debug("AsyncBridge started")
 
     def stop(self) -> None:
+        """Stop the background event loop and wait briefly for its thread."""
         if self._loop:
             self._loop.call_soon_threadsafe(self._loop.stop)
+        if self._thread:
+            self._thread.join(timeout=5)
 
     def run(
         self,

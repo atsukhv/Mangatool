@@ -27,8 +27,9 @@ _ENTRY_RE = re.compile(
     + r"Глава"
     + _SEP
     + r"(\d*(?:\.\d+)?)?"
+    + r"(?:"
     + _SEP
-    + r"(.*)",
+    + r"(.*))?$",
     re.IGNORECASE,
 )
 
@@ -57,12 +58,14 @@ def fetch_chapter_names(url: str, save_to: Path | None = None) -> ChaptersMap:
 
 
 def load_chapter_names(json_path: Path) -> ChaptersMap:
+    """Load a previously saved chapter map, or return an empty map."""
     if not json_path or not json_path.exists():
         return {}
     return json.loads(json_path.read_text(encoding="utf-8"))
 
 
 def get_chapter_title(chapters: ChaptersMap, volume: int, chapter: str) -> str:
+    """Find the display title for a volume/chapter pair."""
     for entry in chapters.get(f"Volume {volume}", []):
         if entry.get("Chapter") == chapter:
             return entry.get("Title") or chapter
@@ -96,12 +99,12 @@ def _parse_html(html: str) -> ChaptersMap:
 
         m = _ENTRY_RE.match(_normalize(raw))
         if not m:
-            logger.debug(f"Не распознана: {repr(raw)}")
+            logger.debug(f"Не распознана: {raw!r}")
             continue
 
         volume_num = m.group(1)
         chapter_num = m.group(2) or "0"
-        title = _clean_title(m.group(3).replace(_SEP, " ").strip())
+        title = _clean_title((m.group(3) or "").replace(_SEP, " ").strip())
         if not title:
             title = f"Глава {chapter_num}"
 

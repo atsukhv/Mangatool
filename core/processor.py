@@ -8,6 +8,7 @@ core/processor.py
 Объединяет бывшие extract_and_sort.py и cleanup.py.
 Логика сохранена, но теперь это один связный класс вместо разрозненных функций.
 """
+
 from __future__ import annotations
 
 import re
@@ -34,12 +35,20 @@ class MangaProcessor:
     """
 
     def __init__(self, config: ProcessConfig):
+        """Initialize a processor for one source/output pair."""
         self.config = config
         self._chapters: ChaptersMap = {}
 
     def run(self, on_progress: ProgressCallback | None = None) -> None:
         """Запускает полный пайплайн: распаковка → очистка → конвертация."""
-        self._chapters = load_chapter_names(self.config.names_json) if self.config.names_json else {}
+        self._chapters = (
+            load_chapter_names(self.config.names_json) if self.config.names_json else {}
+        )
+        if not self.config.source_folder.is_dir():
+            raise FileNotFoundError(
+                f"Папка с архивами не найдена: {self.config.source_folder}"
+            )
+        self.config.output_folder.mkdir(parents=True, exist_ok=True)
         self._sort_and_extract(on_progress)
         self._delete_junk(on_progress)
         self._convert_avif(on_progress)
@@ -60,7 +69,9 @@ class MangaProcessor:
 
             volume_num, chapter_num = parsed
             title = get_chapter_title(self._chapters, volume_num, chapter_num)
-            chapter_folder = _make_chapter_folder(self.config.output_folder, volume_num, chapter_num, title)
+            chapter_folder = _make_chapter_folder(
+                self.config.output_folder, volume_num, chapter_num, title
+            )
 
             _extract_zip(archive, chapter_folder)
             if on_progress:
@@ -73,7 +84,8 @@ class MangaProcessor:
             return
 
         targets = {
-            f for f in self.config.output_folder.rglob("*")
+            f
+            for f in self.config.output_folder.rglob("*")
             if f.is_file() and f.name in self.config.files_to_delete
         }
         total = len(targets)
@@ -128,8 +140,16 @@ def _make_chapter_folder(root: Path, volume: int, chapter: str, title: str) -> P
 
 
 def _extract_zip(archive: Path, dest: Path) -> None:
+    """Extract an archive while rejecting paths outside the destination."""
     try:
         with zipfile.ZipFile(archive, "r") as zf:
+            root = dest.resolve()
+            for member in zf.infolist():
+                target = (dest / member.filename).resolve()
+                if not target.is_relative_to(root):
+                    raise ValueError(
+                        f"Небезопасный путь в архиве {archive.name}: {member.filename}"
+                    )
             zf.extractall(dest)
     except zipfile.BadZipFile:
         logger.error(f"Битый архив: {archive.name}")

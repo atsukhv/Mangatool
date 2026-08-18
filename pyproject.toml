@@ -1,7 +1,7 @@
 [project]
 name = "mangatools"
 version = "0.1.0"
-description = "Add your description here"
+description = "Desktop utility for downloading and organizing manga chapters"
 requires-python = ">=3.12"
 dependencies = [
     "beautifulsoup4>=4.15.0",
@@ -17,5 +17,25 @@ dependencies = [
 [dependency-groups]
 dev = [
     "deptry>=0.25.1",
+    "pytest>=8.3.0",
     "ruff>=0.15.20",
 ]
+
+[tool.pytest.ini_options]
+addopts = "-ra --basetemp=.pytest-tmp"
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["lxml", "pyinstaller"]

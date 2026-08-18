@@ -27,11 +27,12 @@ ProgressCallback = Callable[[int, int, str], None]
 
 
 def _get_session() -> cffi_requests.Session:
+    """Create and warm up a browser-impersonating HTTP session."""
     session = cffi_requests.Session(impersonate="chrome120")
     try:
         session.get("https://manga-chan.me/", verify=False, timeout=15)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.debug(f"Не удалось прогреть HTTP-сессию: {exc}")
     return session
 
 
@@ -96,7 +97,10 @@ def download_chapters(
 
     with httpx.Client(
         headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0"
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) "
+                "Gecko/20100101 Firefox/152.0"
+            )
         },
         follow_redirects=True,
         timeout=60.0,
@@ -105,7 +109,7 @@ def download_chapters(
         # Прогреваем куки
         client.get("https://manga-chan.me/")
 
-        for i, (chapter_num, filename, href) in enumerate(filtered, 1):
+        for i, (_chapter_num, filename, href) in enumerate(filtered, 1):
             if on_cancel and on_cancel():
                 logger.info("Загрузка отменена")
                 break
@@ -135,6 +139,7 @@ def download_chapters(
 
 
 def get_default_folder(subfolder: str = "MangaTool") -> Path:
+    """Return the platform-specific download folder, creating it if needed."""
     system = platform.system()
     if system == "Windows":
         base = Path(os.environ.get("USERPROFILE", "~")).expanduser() / "Downloads"
@@ -161,7 +166,8 @@ def _to_download_url(url: str) -> str:
 
 
 def _safe_dirname(name: str) -> str:
-    return re.sub(r'[<>:"/\\|?*]', "_", name).strip()
+    safe_name = re.sub(r'[<>:"/\\|?*]', "_", name).strip().rstrip(". ")
+    return safe_name or "Unknown"
 
 
 def _prepare_folder(folder: Path) -> set[str]:
@@ -205,8 +211,15 @@ def _collect_download_links(soup: BeautifulSoup) -> list[tuple[str, str]]:
 
 
 def _download_file(client: httpx.Client, url: str, dest: Path) -> None:
-    with client.stream("GET", url) as resp:
-        resp.raise_for_status()
-        with open(dest, "wb") as f:
-            for chunk in resp.iter_bytes():
-                f.write(chunk)
+    """Download a file atomically so failed transfers leave no final ZIP."""
+    temporary = dest.with_suffix(f"{dest.suffix}.part")
+    try:
+        with client.stream("GET", url) as response:
+            response.raise_for_status()
+            with temporary.open("wb") as output:
+                for chunk in response.iter_bytes():
+                    output.write(chunk)
+        temporary.replace(dest)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise

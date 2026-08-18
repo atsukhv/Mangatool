@@ -36,4 +36,8 @@ configs/*.txt
 
 # Cache
 .cache/
+.pytest-tmp/
+.pytest_cache/
+.ruff_cache/
+.uv-cache/
 names.json
