@@ -4,7 +4,7 @@
 
 import sys
 from pathlib import Path
-from PyInstaller.utils.hooks import collect_data_files, collect_submodules
+from PyInstaller.utils.hooks import collect_data_files
 
 block_cipher = None
 ROOT = Path(SPEC).parent
@@ -13,9 +13,9 @@ ROOT = Path(SPEC).parent
 datas = [
     (str(ROOT / "assets" / "ui.html"), "assets"),
     (str(ROOT / "assets" / "icon.ico"), "assets"),
+    (str(ROOT / "assets" / "logo.png"), "assets"),
 ]
 datas += collect_data_files("webview")
-datas += collect_data_files("playwright", includes=["**/*.js", "**/*.json"])
 datas += collect_data_files("imageio", includes=["**/*"])
 
 # Метаданные пакетов — нужны для importlib.metadata.version()
@@ -26,22 +26,13 @@ datas += copy_metadata("loguru")
 # ── Скрытые импорты ───────────────────────────────────────────────────────
 hiddenimports = [
     "webview.platforms.winforms",
-    "webview.platforms.cocoa",
-    "webview.platforms.gtk",
-    "webview.platforms.qt",
     "loguru",
     "imageio",
     "imageio.plugins",
-    "imageio_avif",
-    "playwright",
-    "playwright.async_api",
-    "playwright.sync_api",
     "asyncio",
     "concurrent.futures",
     "clr",           # pythonnet (нужен winforms на Windows)
 ]
-hiddenimports += collect_submodules("webview")
-hiddenimports += collect_submodules("playwright")
 
 # ── Анализ ────────────────────────────────────────────────────────────────
 a = Analysis(

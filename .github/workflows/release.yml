@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  build-installer:
+  build-exe:
     runs-on: windows-latest
 
     steps:
@@ -25,45 +25,18 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install playwright pyinstaller
-          pip install -r requirements.txt
-
-      - name: Install Playwright Chromium
-        run: python -m playwright install chromium
+          pip install . pyinstaller
 
       - name: Build exe
         run: pyinstaller manga_tool.spec
 
-      - name: Install Inno Setup
-        run: choco install innosetup --yes --no-progress
-
-      - name: Get Chromium path
-        id: chromium
+      - name: Verify executable
         run: |
-          $path = python -c "from playwright.sync_api import sync_playwright; p = sync_playwright().start(); print(p.chromium.executable_path)"
-          $dir = Split-Path -Parent $path
-          echo "path=$dir" >> $env:GITHUB_OUTPUT
-          Write-Host "Chromium dir: $dir"
-
-      - name: Patch ISS with Chromium path
-        run: |
-          $chromiumPath = "${{ steps.chromium.outputs.path }}"
-          (Get-Content manga_tool.iss) `
-            -replace '#define ChromiumSrc ".*"', "#define ChromiumSrc `"$chromiumPath`"" |
-          Set-Content manga_tool.iss
-          Write-Host "ISS patched with: $chromiumPath"
-
-      - name: Build installer
-        run: |
-          & "C:\Program Files (x86)\Inno Setup 6\iscc.exe" manga_tool.iss
-
-      - name: Verify installer
-        run: |
-          if (Test-Path "dist/MangaTool-Setup.exe") {
-            $size = [math]::Round((Get-Item "dist/MangaTool-Setup.exe").Length / 1MB, 1)
-            Write-Host "OK: MangaTool-Setup.exe ($size MB)"
+          if (Test-Path "dist/MangaTool.exe") {
+            $size = [math]::Round((Get-Item "dist/MangaTool.exe").Length / 1MB, 1)
+            Write-Host "OK: MangaTool.exe ($size MB)"
           } else {
-            Write-Error "MangaTool-Setup.exe not found"
+            Write-Error "MangaTool.exe not found"
             exit 1
           }
 
@@ -71,17 +44,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: "Manga Tool ${{ github.ref_name }}"
-          files: dist/MangaTool-Setup.exe
+          files: dist/MangaTool.exe
           generate_release_notes: true
           draft: false
           prerelease: ${{ contains(github.ref, '-beta') || contains(github.ref, '-alpha') }}
           body: |
-            ## Установка
+            ## Запуск
 
-            1. Скачай `MangaTool-Setup.exe`
-            2. Запусти установщик — Next → Next → Install
-            3. После установки ярлык появится на рабочем столе
+            1. Скачай `MangaTool.exe`
+            2. Запусти файл — установка не требуется
 
             ## Требования
             - Windows 10 / 11
-            - Интернет не нужен — браузер Chromium включён в установщик
+            - Microsoft Edge WebView2 Runtime (обычно уже установлен в Windows)

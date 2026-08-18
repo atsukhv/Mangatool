@@ -401,7 +401,7 @@ requires-dist = [
     { name = "beautifulsoup4", specifier = ">=4.15.0" },
     { name = "curl-cffi", specifier = ">=0.15.0" },
     { name = "httpx", specifier = ">=0.28.1" },
-    { name = "imageio", extras = ["avif"], specifier = ">=2.33.0" },
+    { name = "imageio", specifier = ">=2.33.0" },
     { name = "loguru", specifier = ">=0.7.2" },
     { name = "lxml", specifier = ">=6.1.1" },
     { name = "pyinstaller", specifier = ">=6.19.0" },

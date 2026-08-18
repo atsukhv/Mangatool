@@ -4,14 +4,16 @@
 
 **Загрузчик и органайзер манги с manga-chan.me**
 
-![screenshot](assets/screenshot.png)
+![Загрузка манги](assets/screenshot-download.png)
+
+![Сортировка и очистка](assets/screenshot-processing.png)
 
 [![Release](https://img.shields.io/github/v/release/atsukhv/Mangatool?style=flat-square&color=e84a1a)](https://github.com/atsukhv/Mangatool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-blue?style=flat-square)](https://github.com/atsukhv/Mangatool/releases/latest)
 [![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 
-<a href="https://github.com/atsukhv/Mangatool/releases/latest/download/MangaTool-Setup.exe">
-  <img src="https://img.shields.io/badge/⬇ Скачать установщик-MangaTool--Setup.exe-e84a1a?style=for-the-badge" alt="Download">
+<a href="https://github.com/atsukhv/Mangatool/releases/latest/download/MangaTool.exe">
+  <img src="https://img.shields.io/badge/⬇ Скачать-MangaTool.exe-e84a1a?style=for-the-badge" alt="Download">
 </a>
 
 </div>
@@ -29,11 +31,10 @@
 
 ## Установка
 
-1. Скачай `MangaTool-Setup.exe` со страницы [Releases](https://github.com/atsukhv/Mangatool/releases/latest)
-2. Запусти установщик → Next → Next → Install
-3. Ярлык появится на рабочем столе
+1. Скачай `MangaTool.exe` со страницы [Releases](https://github.com/atsukhv/Mangatool/releases/latest)
+2. Запусти файл — установка не требуется
 
-> Интернет при установке **не нужен** — браузер Chromium включён в установщик.
+> Для интерфейса используется системный Microsoft Edge WebView2 Runtime. В Windows 10/11 он обычно уже установлен вместе с Edge.
 
 ## Использование
 
@@ -52,15 +53,20 @@ https://im.manga-chan.me/manga/3175-berserk.html
 
 Манга сохраняется в `~/Downloads/MangaTool/<Название>/`
 
-**3. Сортировка и очистка**
-После скачивания нажми **Запустить сортировку** — архивы распакуются по томам и главам с правильными названиями.
+**3. Распаковка и сортировка**
+После скачивания нажми **Распаковать и сортировать** — архивы распакуются по томам и главам с правильными названиями, а AVIF будет преобразован в PNG. На этом этапе ничего не удаляется.
 
-Чтобы удалять мусорные файлы — создай конфиг (кнопка 📄) и перечисли имена файлов:
+Нажми **Открыть папку**, чтобы проверить получившиеся главы и определить лишние файлы.
+
+**4. Очистка**
+После проверки создай или измени конфиг и перечисли точные имена файлов:
 ```
 cover.jpg
 manga-chan.me.txt
 avifdec.exe
 ```
+
+Нажми **Очистить по конфигу** — только после этого перечисленные файлы будут удалены.
 
 ## Структура проекта
 
@@ -68,7 +74,6 @@ avifdec.exe
 manga_tool/
 ├── main.py              # Точка входа
 ├── core/
-│   ├── browser.py       # Playwright браузер
 │   ├── downloader.py    # Скачивание глав
 │   ├── scraper.py       # Парсинг названий глав
 │   ├── processor.py     # Сортировка + очистка + конвертация
@@ -85,15 +90,14 @@ manga_tool/
 ```bash
 git clone https://github.com/atsukhv/Mangatool.git
 cd Mangatool
-pip install -r requirements.txt
-playwright install chromium
-python main.py
+uv sync
+uv run python main.py
 ```
 
 Сборка установщика:
 ```bash
 pyinstaller manga_tool.spec
-# затем открой manga_tool.iss в Inno Setup и нажми Ctrl+F9
+# результат: dist/MangaTool.exe
 ```
 
 ## Требования

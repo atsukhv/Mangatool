@@ -4,7 +4,9 @@ import zipfile
 
 import pytest
 
+from core.models import ProcessConfig
 from core.processor import (
+    MangaProcessor,
     _extract_zip,
     _make_chapter_folder,
     _parse_archive_name,
@@ -53,3 +55,20 @@ def test_extract_zip_rejects_path_traversal(tmp_path) -> None:
         _extract_zip(archive, destination)
 
     assert not (tmp_path / "escaped.txt").exists()
+
+
+def test_organize_does_not_delete_configured_junk(tmp_path) -> None:
+    archive = tmp_path / "manga_v1_ch1.zip"
+    with zipfile.ZipFile(archive, "w") as zip_file:
+        zip_file.writestr("junk.txt", "inspect me first")
+    processor = MangaProcessor(
+        ProcessConfig(tmp_path, tmp_path, files_to_delete=["junk.txt"])
+    )
+
+    processor.organize()
+
+    junk = tmp_path / "Том 1" / "1. 1" / "junk.txt"
+    assert junk.exists()
+
+    processor.cleanup()
+    assert not junk.exists()

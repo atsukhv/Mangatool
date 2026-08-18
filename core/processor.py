@@ -40,7 +40,23 @@ class MangaProcessor:
         self._chapters: ChaptersMap = {}
 
     def run(self, on_progress: ProgressCallback | None = None) -> None:
-        """Запускает полный пайплайн: распаковка → очистка → конвертация."""
+        """Run the complete processing pipeline for backwards compatibility."""
+        self.organize(on_progress)
+        self.cleanup(on_progress)
+
+    def organize(self, on_progress: ProgressCallback | None = None) -> None:
+        """Extract, name, sort, and convert downloaded chapters."""
+        self._prepare()
+        self._sort_and_extract(on_progress)
+        self._convert_avif(on_progress)
+
+    def cleanup(self, on_progress: ProgressCallback | None = None) -> None:
+        """Delete configured junk files from already organized chapters."""
+        self._prepare()
+        self._delete_junk(on_progress)
+
+    def _prepare(self) -> None:
+        """Load metadata and validate processing directories."""
         self._chapters = (
             load_chapter_names(self.config.names_json) if self.config.names_json else {}
         )
@@ -49,9 +65,6 @@ class MangaProcessor:
                 f"Папка с архивами не найдена: {self.config.source_folder}"
             )
         self.config.output_folder.mkdir(parents=True, exist_ok=True)
-        self._sort_and_extract(on_progress)
-        self._delete_junk(on_progress)
-        self._convert_avif(on_progress)
 
     # ── SORT & EXTRACT ──────────────────────────────────────────────────────
 

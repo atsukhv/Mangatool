@@ -9,6 +9,7 @@ import concurrent.futures
 import json
 import os
 import platform
+import subprocess
 import sys
 from pathlib import Path
 
@@ -118,7 +119,7 @@ class MangaToolAPI:
         )
 
     def sort(self, params: dict[str, object] | str) -> None:
-        """Schedule archive extraction, cleanup, and image conversion."""
+        """Schedule archive extraction, sorting, and image conversion."""
         logger.info(f"sort() вызван, params={params}")
         if isinstance(params, str):
             try:
@@ -159,7 +160,7 @@ class MangaToolAPI:
                         ),
                     )
                 await loop.run_in_executor(
-                    pool, lambda: processor.run(on_progress=self._on_sort_progress)
+                    pool, lambda: processor.organize(on_progress=self._on_sort_progress)
                 )
             return True
 
@@ -168,6 +169,68 @@ class MangaToolAPI:
             on_success=lambda _: self._send("onSortDone", None),
             on_error=self._on_error,
         )
+
+    def cleanup(self, params: dict[str, object] | str) -> None:
+        """Delete configured junk files from an organized manga folder."""
+        parsed = self._parse_processing_params(params)
+        if parsed is None:
+            return
+        source_folder, config_name = parsed
+        processor = MangaProcessor(
+            ProcessConfig(
+                source_folder=source_folder,
+                output_folder=source_folder,
+                files_to_delete=self._load_delete_patterns(config_name),
+                names_json=source_folder / "names.json",
+            )
+        )
+
+        async def _run():
+            loop = asyncio.get_running_loop()
+            await loop.run_in_executor(
+                None, lambda: processor.cleanup(on_progress=self._on_sort_progress)
+            )
+            return True
+
+        self._bridge.run(
+            _run(),
+            on_success=lambda _: self._send("onCleanupDone", None),
+            on_error=self._on_error,
+        )
+
+    def open_output_folder(self, params: dict[str, object] | str) -> None:
+        """Open the selected manga folder in the platform file manager."""
+        parsed = self._parse_processing_params(params)
+        if parsed is None:
+            return
+        folder, _config_name = parsed
+        if not folder.is_dir():
+            self._send("onError", f"Папка не найдена: {folder}")
+            return
+        if platform.system() == "Windows":
+            os.startfile(folder)  # type: ignore[attr-defined]
+        elif platform.system() == "Darwin":
+            subprocess.Popen(["open", folder])
+        else:
+            subprocess.Popen(["xdg-open", folder])
+
+    def _parse_processing_params(
+        self, params: dict[str, object] | str
+    ) -> tuple[Path, str] | None:
+        """Parse the common folder and config values for processing actions."""
+        if isinstance(params, str):
+            try:
+                params = json.loads(params)
+            except (json.JSONDecodeError, TypeError) as exc:
+                self._send("onError", f"Ошибка параметров: {exc}")
+                return None
+        if not isinstance(params, dict):
+            self._send("onError", "Параметры обработки должны быть объектом")
+            return None
+        base_folder = Path(str(params.get("folder") or get_default_folder()))
+        manga_name = str(params.get("manga_name", "")).strip()
+        source_folder = base_folder / manga_name if manga_name else base_folder
+        return source_folder, str(params.get("config_name", ""))
 
     def cancel(self) -> None:
         """Request cancellation before the next chapter download."""
@@ -293,6 +356,8 @@ def run_app() -> None:
         api.search,
         api.download,
         api.sort,
+        api.cleanup,
+        api.open_output_folder,
         api.cancel,
         api.choose_folder,
         api.get_configs,
